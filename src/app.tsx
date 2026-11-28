@@ -136,7 +136,7 @@ export function App() {
           {remote && <button className="link" onClick={remote.refresh}>Reintentar</button>}
         </div>}
         {ready ? views[page] : !storageError && <div className="empty" role="status">Cargando Horizonte…</div>}
-        <div className="footer">Horizonte · Demostración interactiva · Datos ficticios</div>
+        <div className="footer">Horizonte · {remote ? 'Datos sintéticos en Supabase' : 'Demostración local'} · Datos ficticios</div>
       </div>
     </main>
     {notice && <div className="toast" role="status">{notice}</div>}
