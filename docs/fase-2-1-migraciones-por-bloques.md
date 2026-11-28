@@ -4,7 +4,7 @@ El proyecto acordado para Preview tiene referencia `ctkdmytjmbllythzbyxj`. Verif
 
 ## Aplicación
 
-1. Ejecuta [01-preflight.sql](../supabase/manual/01-preflight.sql). En una instalación nueva debe indicar `horizonte_schema_absent = true`, `public_horizonte_functions = 0`, `auth_users_present = true` y `auth_uid_present = true`. Si el esquema ya existe, revisa las funciones detectadas y el último bloque aplicado antes de continuar.
+1. Ejecuta [01-preflight.sql](../supabase/manual/01-preflight.sql). En una instalación nueva debe indicar `horizonte_schema_absent = true`, `public_horizonte_functions = 0`, `auth_users_present = true` y `auth_uid_present = true`. Si el esquema ya existe o aparece `42723` al crear una función, usa la [guía de recuperación](horizonte-recuperar-instalacion.md).
 2. Si todavía falta ensayar en la instancia, ejecuta [02-ensayo-rollback.sql](../supabase/manual/02-ensayo-rollback.sql) completo. Su última consulta debe devolver `schema_reverted = true` y `public_functions_reverted = true`. El ensayo termina en `ROLLBACK`. Cuando quieras aplicar, empieza por el archivo 01 de la tabla siguiente.
 3. Abre una consulta nueva por archivo. Copia todo el archivo, ejecuta y revisa su última consulta. Las consultas de verificación son las últimas sentencias y también pueden ejecutarse por separado. Si aparece un error, detente en ese bloque. Los bloques previos que alcanzaron `COMMIT` quedan aplicados.
 

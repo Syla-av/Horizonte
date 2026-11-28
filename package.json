@@ -15,7 +15,9 @@
     "test:e2e:supabase": "playwright test -c playwright.supabase.config.ts",
     "test:db": "node scripts/test-db.mjs",
     "prepare:preview-sql": "node scripts/prepare-preview-sql.mjs",
-    "test:preview-sql": "node scripts/test-preview-sql.mjs"
+    "test:preview-sql": "node scripts/test-preview-sql.mjs",
+    "prepare:recovery-sql": "node scripts/prepare-horizonte-recovery.mjs",
+    "test:recovery-sql": "node scripts/test-horizonte-recovery.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
