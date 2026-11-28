@@ -11,6 +11,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 4174 --strictPort',
     env: {
+      VITE_DATA_MODE: 'supabase',
       VITE_SUPABASE_URL: 'https://supabase.horizonte.example',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_pruebas_horizonte',
     },

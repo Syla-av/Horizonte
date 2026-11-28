@@ -1,13 +1,13 @@
-const url = import.meta.env.VITE_SUPABASE_URL?.trim()
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-function validUrl(value: string) {
-  try {
-    const parsed = new URL(value)
-    return !parsed.username && !parsed.password && !parsed.search && !parsed.hash
-      && (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname)))
-  } catch { return false }
-}
+import { resolveDataConfiguration } from './data-mode'
 
-export const hasSupabaseConfiguration = Boolean(url || key)
-export const supabaseConfig = url && key?.startsWith('sb_publishable_') && validUrl(url)
-  ? { url, key } : undefined
+export const dataConfiguration = resolveDataConfiguration(
+  import.meta.env.VITE_DATA_MODE,
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+)
+export const dataMode = dataConfiguration.mode
+export const configurationError = dataConfiguration.error
+export const hasSupabaseVariables = dataConfiguration.hasSupabaseVariables
+export const supabaseConfig = dataConfiguration.supabaseConfig
+export const supabaseProject = supabaseConfig ? new URL(supabaseConfig.url).hostname : 'No configurado'
+export const buildId = import.meta.env.VITE_BUILD_ID?.trim() || 'Sin configurar'

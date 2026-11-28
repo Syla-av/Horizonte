@@ -7,12 +7,29 @@ import type { Command } from '../domain/actions'
 import type { PlanningData } from '../domain/model'
 import type { Projection, Scenario } from '../domain/finance'
 import { seed } from '../domain/seed'
+import type { DataMode } from '../data/data-mode'
+import { buildId, dataMode, hasSupabaseVariables, supabaseProject } from '../data/supabase-config'
+
+export interface ConnectionDiagnostics {
+  mode: DataMode
+  connection: 'not_applicable' | 'checking' | 'connected' | 'error'
+  project: string
+  variablesAvailable: boolean
+  authentication: 'not_applicable' | 'checking' | 'authenticated'
+  institution: string
+  lastSuccessfulQuery: string | null
+  errors: number
+  lastError: string
+  buildId: string
+  n8n: 'not_connected'
+}
 
 export interface PlanningContextValue {
   data: PlanningData
   ready: boolean
   notice: string
   storageError: string
+  diagnostics: ConnectionDiagnostics
   dispatch(command: Command): Promise<boolean>
   restore(json: string): Promise<boolean>
   reset(): Promise<boolean>
@@ -39,6 +56,19 @@ export function PlanningProvider({ children, repository = localRepository, event
   const [ready, setReady] = useState(false)
   const [notice, setNotice] = useState('')
   const [storageError, setStorageError] = useState('')
+  const diagnostics: ConnectionDiagnostics = {
+    mode: dataMode ?? 'demo',
+    connection: 'not_applicable',
+    project: supabaseProject,
+    variablesAvailable: hasSupabaseVariables,
+    authentication: 'not_applicable',
+    institution: '—',
+    lastSuccessfulQuery: null,
+    errors: 0,
+    lastError: '',
+    buildId,
+    n8n: 'not_connected',
+  }
   const current = useRef(data)
   const queue = useRef(Promise.resolve())
   const noticeTimer = useRef<number | undefined>(undefined)
@@ -121,7 +151,7 @@ export function PlanningProvider({ children, repository = localRepository, event
     })
   }
 
-  return <PlanningContext.Provider value={{ data, ready, notice, storageError, dispatch, restore, reset, announce,
+  return <PlanningContext.Provider value={{ data, ready, notice, storageError, diagnostics, dispatch, restore, reset, announce,
     async exportBackup() { return current.current },
   }}>
     {children}

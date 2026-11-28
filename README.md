@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Abrir la URL que imprima Vite, normalmente `http://localhost:5173`. La demostración funciona sin variables de entorno. En PowerShell, si la política de ejecución bloquea `npm.ps1`, usar `npm.cmd` con los mismos argumentos.
+Abrir la URL que imprima Vite, normalmente `http://localhost:5173`. Elegir el modo explícitamente con `VITE_DATA_MODE=demo` o `VITE_DATA_MODE=supabase`; el modo Supabase requiere `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` y nunca cambia silenciosamente a datos locales. `.env.example` muestra las variables esperadas. En PowerShell, si la política de ejecución bloquea `npm.ps1`, usar `npm.cmd` con los mismos argumentos.
 
 ## Pruebas y compilación
 
@@ -32,6 +32,6 @@ Importar el repositorio en Vercel con la raíz del proyecto como directorio de t
 
 ## Datos
 
-Con Supabase, los cambios se guardan por institución. **Fuentes de datos** exporta un respaldo relacional y restaura respaldos ficticios en una demostración aislada, incluido el formato de v2. Sin las variables de Supabase, la demostración local conserva los cambios bajo la clave `horizonte-v2`. Usar únicamente datos ficticios.
+Con Supabase, los cambios se guardan por institución. **Fuentes de datos** muestra el estado de conexión validado por una respuesta de la institución, además de la configuración segura y los errores recientes. Exporta respaldos relacionales y restaura respaldos ficticios en una demostración aislada, incluido el formato de v2. En modo `demo`, los cambios se conservan localmente bajo la clave `horizonte-v2`. Usar únicamente datos ficticios.
 
 Los detalles de arquitectura, fórmulas y limitaciones están en [Decisiones técnicas](docs/decisiones-tecnicas.md). Las reglas del proyecto están en [AGENTS.md](AGENTS.md).

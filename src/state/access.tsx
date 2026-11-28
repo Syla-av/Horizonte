@@ -4,7 +4,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { App } from '../app'
 import { DialogProvider } from '../components/dialog'
 import { Card } from '../components/ui'
-import { listInstitutions, supabase } from '../data/supabase'
+import { listInstitutions, PlanningRequestError, supabase } from '../data/supabase'
 import type { Institution } from '../data/supabase'
 import { RemotePlanning } from './remote-planning'
 
@@ -36,8 +36,9 @@ export function Access({ client }: { client: SupabaseClient }) {
     setChecking(true)
     listInstitutions(client).then(items => {
       if (current) { setInstitutions(items); setSelected(items[0]?.id ?? ''); setLoadedFor(userId) }
-    }).catch(() => {
-      if (current) setError('No se pudo verificar el acceso a las instituciones.')
+    }).catch(error => {
+      if (current) setError(error instanceof PlanningRequestError && error.message.includes('acceso')
+        ? 'authorization' : 'connection')
     }).finally(() => { if (current) setChecking(false) })
     return () => { current = false }
   }, [client, userId])
@@ -51,9 +52,11 @@ export function Access({ client }: { client: SupabaseClient }) {
       const { error } = await client.auth.signInWithPassword({
         email: String(values.get('email')).trim(), password: String(values.get('password')),
       })
-      if (error) setError('No se pudo iniciar sesión. Verifica las credenciales y la conexión.')
+      if (error) setError(error.status === 0 || (error.status != null && error.status >= 500)
+        ? 'Error de conexión: Supabase Auth no está disponible.'
+        : 'Error de autenticación: verifica las credenciales de la cuenta.')
     } catch {
-      setError('No se pudo conectar con Supabase.')
+      setError('Error de conexión: no se pudo contactar con Supabase Auth.')
     } finally { setSigningIn(false) }
   }
 
@@ -77,7 +80,11 @@ export function Access({ client }: { client: SupabaseClient }) {
   if (!institution) return <div className="access-panel">
     <Card title="Acceso institucional">
       {checking ? <p role="status">Consultando instituciones…</p>
-        : <p role="alert">{error || 'Tu cuenta todavía no tiene una institución asignada.'}</p>}
+        : <p role="alert">{error === 'connection'
+          ? 'Error de conexión: no se pudo verificar la membresía en Supabase.'
+          : error === 'authorization'
+            ? 'Error de autorización: Supabase rechazó el acceso a la institución.'
+          : 'Error de autorización: tu cuenta no tiene una membresía activa en ninguna institución.'}</p>}
       <button className="btn secondary" onClick={() => void signOut()}>Cerrar sesión</button>
     </Card>
   </div>

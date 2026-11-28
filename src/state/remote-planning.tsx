@@ -7,6 +7,8 @@ import type { Command } from '../domain/actions'
 import { money } from '../domain/model'
 import type { PlanningData } from '../domain/model'
 import type { Scenario } from '../domain/finance'
+import { buildId, hasSupabaseVariables, supabaseProject } from '../data/supabase-config'
+import type { ConnectionDiagnostics } from './planning'
 import { PlanningContext } from './planning'
 
 const empty: PlanningData = { cash: 0, reserve: 0, families: [], bills: [], goals: [], tasks: [] }
@@ -24,6 +26,19 @@ export function RemotePlanning({ client, institution, children, openInstitution,
   const [ready, setReady] = useState(false)
   const [notice, setNotice] = useState('')
   const [storageError, setStorageError] = useState('')
+  const [diagnostics, setDiagnostics] = useState<ConnectionDiagnostics>({
+    mode: 'supabase',
+    connection: 'checking',
+    project: supabaseProject,
+    variablesAvailable: hasSupabaseVariables,
+    authentication: 'authenticated',
+    institution: institution.name,
+    lastSuccessfulQuery: null,
+    errors: 0,
+    lastError: '',
+    buildId,
+    n8n: 'not_connected',
+  })
   const alive = useRef(false)
   const revision = useRef(0)
   const queue = useRef(Promise.resolve())
@@ -45,10 +60,23 @@ export function RemotePlanning({ client, institution, children, openInstitution,
       setData(snapshot)
       setReady(true)
       setStorageError('')
+      setDiagnostics(current => ({
+        ...current,
+        connection: 'connected',
+        lastSuccessfulQuery: new Date().toISOString(),
+        lastError: '',
+      }))
     } catch (error) {
       if (!alive.current || revision.current !== request) return
-      setStorageError(errorText(error))
-      if (errorText(error) === 'Tu cuenta ya no tiene acceso a esta institución.') {
+      const message = errorText(error)
+      setStorageError(message)
+      setDiagnostics(current => ({
+        ...current,
+        connection: 'error',
+        errors: current.errors + 1,
+        lastError: message,
+      }))
+      if (message === 'Tu cuenta ya no tiene acceso a esta institución.') {
         setData(empty)
         setReady(false)
       }
@@ -139,7 +167,7 @@ export function RemotePlanning({ client, institution, children, openInstitution,
   }
 
   return <PlanningContext.Provider value={{
-    data, ready, notice, storageError, dispatch, restore, reset: () => demo('Demostración de Horizonte', null),
+    data, ready, notice, storageError, diagnostics, dispatch, restore, reset: () => demo('Demostración de Horizonte', null),
     announce, exportBackup: service.exportBackup,
     remote: {
       displayName: institution.displayName,

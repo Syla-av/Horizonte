@@ -76,6 +76,12 @@ export function planningService(client: SupabaseClient, institution: string) {
   return {
     async load(): Promise<PlanningData> {
       const { expenses, ...snapshot } = await call(client, 'horizonte_snapshot', context)
+      if (!snapshot || !Array.isArray(snapshot.families) || !Array.isArray(snapshot.goals)
+        || !Array.isArray(snapshot.tasks) || !Array.isArray(snapshot.courses)
+        || !snapshot.financial || typeof snapshot.cash !== 'number' || typeof snapshot.reserve !== 'number'
+        || !Array.isArray(expenses)) {
+        throw new PlanningRequestError('Supabase devolvió una respuesta de institución incompleta o inválida.', false)
+      }
       return { ...snapshot, bills: expenses.map(expense => [expense.name, expense.amount, expense.dueOn, expense.paid, expense.id]) }
     },
     execute(command: RemoteCommand, request: string) {

@@ -2,9 +2,10 @@ import { useRef } from 'react'
 import { useDialog } from '../components/dialog'
 import { Card, Row } from '../components/ui'
 import { usePlanning } from '../state/planning'
+import { dataMode } from '../data/supabase-config'
 
 export function DataSources({ afterRestore }: { afterRestore: () => void }) {
-  const { data, restore, announce, exportBackup, remote } = usePlanning()
+  const { data, restore, announce, exportBackup, remote, diagnostics } = usePlanning()
   const dialog = useDialog()
   const input = useRef<HTMLInputElement>(null)
 
@@ -49,6 +50,21 @@ export function DataSources({ afterRestore }: { afterRestore: () => void }) {
   return <Card title="Fuentes de datos">
     <div className="note">{remote ? 'Datos sintéticos de la institución guardados en Supabase.'
       : 'Modo demostración: familias, obligaciones, metas y tareas sintéticas almacenadas en este navegador.'}</div>
+    <h4>Estado de conexión</h4>
+    <Row label="Modo de datos" value={dataMode ?? 'No configurado'} />
+    <Row label="Conexión" value={diagnostics.connection === 'connected' ? 'Conectado'
+      : diagnostics.connection === 'checking' ? 'Verificando' : diagnostics.connection === 'error' ? 'Error' : 'No aplica'} />
+    <Row label="Proyecto Supabase" value={diagnostics.project} />
+    <Row label="Variables Supabase" value={diagnostics.variablesAvailable ? 'Disponibles' : 'Faltantes'} />
+    <Row label="Autenticación" value={diagnostics.authentication === 'authenticated' ? 'Autenticada'
+      : diagnostics.authentication === 'checking' ? 'Verificando' : 'No aplica'} />
+    <Row label="Institución activa" value={diagnostics.institution} />
+    <Row label="Última consulta exitosa" value={diagnostics.lastSuccessfulQuery
+      ? new Date(diagnostics.lastSuccessfulQuery).toLocaleString() : 'Ninguna'} />
+    <Row label="Errores de conexión" value={diagnostics.errors} />
+    {diagnostics.lastError && <p className="note warning" role="alert">{diagnostics.lastError}</p>}
+    <Row label="Identificador de compilación" value={diagnostics.buildId} />
+    <Row label="Integración n8n" value="No conectada (reservada al servidor)" />
     <Row label="Familias" value={new Set(data.families.map(family => family.familyId ?? family.id)).size} />
     <Row label="Obligaciones" value={data.bills.length} />
     <Row label="Metas" value={data.goals.length} />
