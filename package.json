@@ -13,7 +13,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:supabase": "playwright test -c playwright.supabase.config.ts",
-    "test:db": "node scripts/test-db.mjs"
+    "test:db": "node scripts/test-db.mjs",
+    "prepare:preview-sql": "node scripts/prepare-preview-sql.mjs",
+    "test:preview-sql": "node scripts/test-preview-sql.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

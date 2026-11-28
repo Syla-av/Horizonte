@@ -78,6 +78,8 @@ commit;
 
 ## Revisar y desplegar
 
+Para el proyecto Preview de Horizonte, usar el [procedimiento manual de Fase 2.1](fase-2-1-preview.md). Los pasos con CLI de esta sección quedan como referencia para otros entornos con historial gestionado por la CLI.
+
 1. Revisar el esquema, las migraciones y las pruebas antes de aprobar el destino remoto. La clave publicable no permite ejecutar migraciones. Después de recibir autorización, usar acceso administrativo de Supabase CLI, comprobar el historial con `supabase migration list --remote=<REF_APROBADA>` y revisar `supabase db push --remote=<REF_APROBADA> --dry-run`. Si hay migraciones previas o conflictos, investigar el historial antes de continuar.
 2. Aplicar las migraciones aditivas con `supabase db push --remote=<REF_APROBADA>` tras la aprobación. Para un destino exclusivamente de demostración, incluir `--include-seed` cuando la aprobación cubra los datos sintéticos. Verificar Auth y asignar el primer usuario a la institución. Mantener deshabilitado el registro público en el proyecto de Horizonte según la configuración de Auth aprobada.
 3. En Vercel, asignar las dos variables `VITE_` al entorno **Preview** de la rama de Fase 2 y redeplegar. Usar solo la clave publicable. Probar los nueve módulos, autorización entre instituciones, respaldo aislado y sesión tras recarga. Configurar y promover **Production** tras la aceptación. Para volver a la interfaz previa, promover el despliegue anterior. Las migraciones y los datos permanecen disponibles.

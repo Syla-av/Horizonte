@@ -28,7 +28,7 @@ Vitest y el primer recorrido de Playwright cubren la demostración local. Las pr
 
 ## Despliegue en Vercel
 
-Importar el repositorio en Vercel con la raíz del proyecto como directorio de trabajo. `vercel.json` selecciona el preset Vite, ejecuta `npm run build` y publica `dist`. Configurar Supabase primero en Preview según la [guía de Fase 2](docs/fase-2-supabase.md).
+Importar el repositorio en Vercel con la raíz del proyecto como directorio de trabajo. `vercel.json` selecciona el preset Vite, ejecuta `npm run build` y publica `dist`. Configurar Supabase primero en Preview usando la [guía manual de Fase 2.1](docs/fase-2-1-preview.md).
 
 ## Datos
 
