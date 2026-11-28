@@ -10,9 +10,18 @@ export const courses = [
 export const paymentStatuses = ['Pagada', 'Pendiente', 'En mora'] as const
 export const channels = ['WhatsApp', 'Correo', 'Llamada'] as const
 export type PaymentStatus = typeof paymentStatuses[number]
+export type EntityId = number | string
+export interface Representative {
+  name: string
+  phone: string
+  email: string
+  address: string
+  channel: typeof channels[number]
+}
 
 export interface Family {
-  id: number
+  id: EntityId
+  familyId?: string
   name: string
   student: string
   rep: string
@@ -25,17 +34,23 @@ export interface Family {
   old: number
   rec: boolean
   fee: number
+  currentBalance?: number
   active: boolean
   case: string
   discount: number
   logs: string[]
   agreement: number
+  familyOutstanding?: number
+  agreementBalance?: number
+  representatives?: Representative[]
+  history?: { month: string; dueOn: string; balance: number; status: PaymentStatus }[]
 }
 
 // La tupla coincide con el formato de respaldo de Horizonte v2.
-export type Bill = [name: string, amount: number, dueDay: number, paid: boolean]
-export interface Goal { name: string; target: number; saved: number; date: string }
+export type Bill = [name: string, amount: number, dueDay: number | string, paid: boolean, id?: string]
+export interface Goal { id?: string; name: string; target: number; saved: number; date: string }
 export interface Task {
+  id?: string
   name: string
   cat: string
   priority: 'Alta' | 'Media'
@@ -51,6 +66,11 @@ export interface PlanningData {
   bills: Bill[]
   goals: Goal[]
   tasks: Task[]
+  courses?: string[]
+  asOf?: string
+  institution?: string
+  financial?: import('./finance').FinancialSnapshot
+  scenarios?: { id: string; name: string; inputs: import('./finance').Scenario }[]
 }
 
 export type EntityMode = 'familias' | 'estudiantes'

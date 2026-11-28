@@ -17,7 +17,7 @@ export function BillsTable({ bills, pay }: { bills: Bill[]; pay?: (index: number
   const headers = ['Concepto', 'Monto', 'Vence', 'Estado', ...(pay ? ['Acción'] : [])]
   return <Table headers={headers} rows={bills.map(([name, amount, day, paid], index) => ({
     key: index,
-    cells: [name, money(amount), day + ' feb', <Pill>{paid ? 'Pagado' : 'Programado'}</Pill>,
+    cells: [name, money(amount), typeof day === 'number' ? day + ' feb' : day, <Pill>{paid ? 'Pagado' : 'Programado'}</Pill>,
       ...(pay ? [paid ? '—' : <button className="btn secondary" aria-label={'Registrar pago de ' + name} onClick={() => pay(index)}>Registrar pago</button>] : [])],
   }))} />
 }

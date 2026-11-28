@@ -8,13 +8,35 @@ export interface Scenario {
   extra: number
   cut: number
 }
+export interface Projection {
+  balances: number[]
+  minimum: number
+  end: number
+  gap: number
+  monthsBelow: number
+  additionalRecoverable: number
+}
+interface Totals {
+  paid: number; pending: number; late: number; bills: number; goals: number
+  protectedFunds: number; free: number; active: number; portfolio: number
+}
+interface BudgetSummary {
+  actual: number[]; plan: number[]; collected: number; planned: number; annual: number
+  variance: number; fulfillment: number; paidExpenses: number; cashCoverage: number; breakEven: number
+}
+export interface FinancialSnapshot {
+  totals: Totals
+  base: Projection
+  prudent: number
+  budget: BudgetSummary
+}
 export const scenarioPresets = {
   Base: { rate: 85, withdraw: 0, recover: 40, extra: 0, cut: 0 },
   Moderado: { rate: 75, withdraw: 10, recover: 25, extra: 4000, cut: 0 },
   Crítico: { rate: 60, withdraw: 30, recover: 10, extra: 10000, cut: 0 },
 } as const satisfies Record<string, Scenario>
 
-export const currentDue = (family: Family) => family.status === 'Pagada' ? 0 : family.fee
+export const currentDue = (family: Family) => family.currentBalance ?? (family.status === 'Pagada' ? 0 : family.fee)
 export const debt = (family: Family) => roundMoney(currentDue(family) + family.old)
 export const countStatus = (families: Family[], status: PaymentStatus) =>
   families.filter(family => family.status === status).length
@@ -34,7 +56,8 @@ export function filterFamilies(families: Family[], filters: CollectionFilters) {
   })
 }
 
-export function totals(data: PlanningData) {
+export function totals(data: PlanningData): Totals {
+  if (data.financial) return data.financial.totals
   const paid = sumMoney(data.families.map(family => family.status === 'Pagada' ? family.fee : 0))
   const pending = sumMoney(data.families.map(family => family.status === 'Pendiente' ? family.fee : 0))
   const late = sumMoney(data.families.map(family => family.old + (family.status === 'En mora' ? family.fee : 0)))
@@ -46,7 +69,7 @@ export function totals(data: PlanningData) {
   return { paid, pending, late, bills, goals, protectedFunds, free, active, portfolio: roundMoney(late + pending) }
 }
 
-export function forecast(data: PlanningData, scenario: Scenario = scenarioPresets.Base) {
+export function forecast(data: PlanningData, scenario: Scenario = scenarioPresets.Base): Projection {
   const summary = totals(data)
   const activeTuition = data.families.reduce((sum, family) =>
     sum + (family.active ? family.fee * (1 - family.discount / 100) : 0), 0)
@@ -73,6 +96,7 @@ export function forecast(data: PlanningData, scenario: Scenario = scenarioPreset
 }
 
 export function prudentContribution(data: PlanningData) {
+  if (data.financial) return data.financial.prudent
   const { free, protectedFunds } = totals(data)
   return Math.max(0, Math.min(free, roundMoney(forecast(data).minimum - protectedFunds)))
 }
@@ -80,7 +104,8 @@ export function prudentContribution(data: PlanningData) {
 const historicalCollections = [94_500, 52_200, 50_400, 48_600, 46_800]
 const annualBudget = [94_500, ...Array<number>(9).fill(54_000)]
 
-export function budgetSummary(data: PlanningData) {
+export function budgetSummary(data: PlanningData): BudgetSummary {
+  if (data.financial) return data.financial.budget
   const actual = [...historicalCollections, totals(data).paid]
   const plan = annualBudget.slice(0, actual.length)
   const collected = sumMoney(actual)

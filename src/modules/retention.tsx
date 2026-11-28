@@ -3,10 +3,10 @@ import { useDialog } from '../components/dialog'
 import { Card, Metric, Row, Table } from '../components/ui'
 import { debt, totals } from '../domain/finance'
 import { forecastTuitionMonths, money } from '../domain/model'
-import type { Family } from '../domain/model'
+import type { EntityId, Family } from '../domain/model'
 import { usePlanning } from '../state/planning'
 
-function RetentionOptions({ family, showPayments }: { family: Family; showPayments: (id: number) => void }) {
+function RetentionOptions({ family, showPayments }: { family: Family; showPayments: (id: EntityId) => void }) {
   const { dispatch } = usePlanning()
   const dialog = useDialog()
   const id = family.id
@@ -16,7 +16,7 @@ function RetentionOptions({ family, showPayments }: { family: Family; showPaymen
     dialog({
       title: 'Aprobar facilidad', action: 'Aprobar facilidad',
       fields: [{ name: 'percent', label: 'Descuento para marzo–junio (%)', type: 'number', min: 0, max: 100, step: 'any', value: 20 }],
-      async submit(values) { await dispatch({ type: 'discount', id, percent: Number(values.get('percent')) }) },
+      async submit(values) { return await dispatch({ type: 'discount', id, percent: Number(values.get('percent')) }) },
     })
   }
 
@@ -24,7 +24,7 @@ function RetentionOptions({ family, showPayments }: { family: Family; showPaymen
     dialog({
       title: 'Confirmar retiro', message: '¿Confirmar retiro a partir de marzo? Las obligaciones previas se conservan.',
       action: 'Confirmar retiro', danger: true,
-      async submit() { await dispatch({ type: 'withdraw', id }) },
+      async submit() { return await dispatch({ type: 'withdraw', id }) },
     })
   }
 
@@ -44,7 +44,7 @@ function RetentionOptions({ family, showPayments }: { family: Family; showPaymen
 }
 
 export function Retention({ selected, select, showPayments }: {
-  selected: number; select: (id: number) => void; showPayments: (id: number) => void
+  selected: EntityId; select: (id: EntityId) => void; showPayments: (id: EntityId) => void
 }) {
   const { data } = usePlanning()
   const cases = data.families.filter(family => family.case)

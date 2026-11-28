@@ -1,13 +1,14 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
+import { usePlanning } from '../state/planning'
 
 interface Field {
   name: string
   label: string
   type?: 'number' | 'date' | 'text'
   value?: string | number
-  min?: number
-  max?: number
+  min?: number | string
+  max?: number | string
   step?: number | 'any'
 }
 interface DialogRequest {
@@ -16,7 +17,7 @@ interface DialogRequest {
   fields?: Field[]
   action: string
   danger?: boolean
-  submit(values: FormData): void | Promise<void>
+  submit(values: FormData): void | boolean | Promise<void | boolean>
 }
 const DialogContext = createContext<(request: DialogRequest) => void>(() => {
   throw new Error('Los formularios requieren DialogProvider')
@@ -33,6 +34,8 @@ export function DialogProvider({ children }: { children: ReactNode }) {
 function ActionDialog({ request, close }: { request: DialogRequest; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const { notice } = usePlanning()
 
   useEffect(() => {
     const dialog = ref.current
@@ -45,8 +48,9 @@ function ActionDialog({ request, close }: { request: DialogRequest; close: () =>
     if (saving) return
     const values = new FormData(event.currentTarget)
     setSaving(true)
+    setFailed(false)
     try {
-      await request.submit(values)
+      if (await request.submit(values) === false) { setFailed(true); return }
       ref.current?.close()
       close()
     } finally {
@@ -66,6 +70,7 @@ function ActionDialog({ request, close }: { request: DialogRequest; close: () =>
         <input name={field.name} type={field.type ?? 'text'} defaultValue={field.value}
           min={field.min} max={field.max} step={field.step} required />
       </label>)}
+      {failed && <p role="alert" className="note warning">{notice || 'No se pudo guardar el cambio. Puedes volver a intentarlo.'}</p>}
       <div className="controls">
         <button className={'btn' + (request.danger ? ' danger' : '')} type="submit" disabled={saving}>{request.action}</button>
         <button className="btn secondary" type="button" disabled={saving} onClick={() => { ref.current?.close(); close() }}>Cancelar</button>

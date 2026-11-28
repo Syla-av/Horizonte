@@ -3,5 +3,8 @@ dist/
 .env*
 !.env.example
 .vercel/
+supabase/.temp/
+supabase/.branches/
 playwright-report/
 test-results/
+test-results-supabase/

@@ -4,34 +4,56 @@ import { Card, Row } from '../components/ui'
 import { usePlanning } from '../state/planning'
 
 export function DataSources({ afterRestore }: { afterRestore: () => void }) {
-  const { data, restore, announce } = usePlanning()
+  const { data, restore, announce, exportBackup, remote } = usePlanning()
+  const dialog = useDialog()
   const input = useRef<HTMLInputElement>(null)
 
-  function exportData() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'horizonte-datos.json'
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  async function exportData() {
+    try {
+      const backup = await exportBackup()
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'horizonte-datos.json'
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch {
+      announce('No se pudo exportar el respaldo.')
+    }
   }
 
   async function importData(file: File | undefined) {
     if (!file) return
+    if (remote && file.size > 5_000_000) { announce('El archivo supera el tamaño permitido.'); return }
     try {
-      if (await restore(await file.text())) afterRestore()
+      const text = await file.text()
+      if (!remote) {
+        if (await restore(text)) afterRestore()
+        return
+      }
+      dialog({
+        title: 'Restaurar en una demostración nueva',
+        message: 'Confirma que el respaldo contiene datos ficticios. Se abrirá una institución aislada.',
+        action: 'Confirmar restauración',
+        async submit() {
+          const restored = await restore(text)
+          if (restored) afterRestore()
+          return restored
+        },
+      })
     } catch {
       announce('No se pudo leer el archivo')
     }
   }
 
   return <Card title="Fuentes de datos">
-    <div className="note">Modo demostración: familias, obligaciones, metas y tareas sintéticas almacenadas en este navegador.</div>
-    <Row label="Familias" value={data.families.length} />
+    <div className="note">{remote ? 'Datos sintéticos de la institución guardados en Supabase.'
+      : 'Modo demostración: familias, obligaciones, metas y tareas sintéticas almacenadas en este navegador.'}</div>
+    <Row label="Familias" value={new Set(data.families.map(family => family.familyId ?? family.id)).size} />
     <Row label="Obligaciones" value={data.bills.length} />
     <Row label="Metas" value={data.goals.length} />
     <div className="controls">
-      <button className="btn" onClick={exportData}>Exportar datos JSON</button>
+      <button className="btn" onClick={() => void exportData()}>Exportar datos JSON</button>
       <button className="btn secondary" onClick={() => input.current?.click()}>Restaurar desde JSON</button>
       <input ref={input} aria-label="Archivo de respaldo JSON" type="file" accept=".json,application/json" hidden
         onChange={event => {
@@ -44,7 +66,7 @@ export function DataSources({ afterRestore }: { afterRestore: () => void }) {
 }
 
 export function Settings({ afterReset }: { afterReset: () => void }) {
-  const { data, dispatch, reset, announce } = usePlanning()
+  const { data, dispatch, reset, announce, remote } = usePlanning()
   const dialog = useDialog()
   return <Card title="Configuración de la demostración">
     <label className="field">Reserva operativa objetivo ($)
@@ -62,9 +84,10 @@ export function Settings({ afterReset }: { afterReset: () => void }) {
     </label>
     <p className="muted">Periodo fijo: febrero 2027 · USD · Datos y comunicaciones de demostración.</p>
     <button className="btn danger" onClick={() => dialog({
-      title: 'Restablecer demostración', message: '¿Restablecer todos los datos de ejemplo?',
+      title: 'Restablecer demostración', message: remote
+        ? 'Se abrirá una demostración aislada con los datos iniciales.' : '¿Restablecer todos los datos de ejemplo?',
       action: 'Restablecer datos', danger: true,
-      async submit() { if (await reset()) afterReset() },
+      async submit() { const restored = await reset(); if (restored) afterReset(); return restored },
     })}>Restablecer demostración</button>
   </Card>
 }

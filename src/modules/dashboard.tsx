@@ -8,10 +8,13 @@ import { usePlanning } from '../state/planning'
 import { CourseTable } from './collections'
 
 function WelcomeBanner() {
+  const { data, remote } = usePlanning()
+  const date = data.asOf ? new Intl.DateTimeFormat('es-EC', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(data.asOf + 'T00:00:00Z'))
+    : '18 de febrero de 2027'
   return <div className="banner">
-    <div><b>Buen día, Carlos</b><h1>Bienvenido a Horizonte</h1>
+    <div><b>Buen día, {remote?.displayName.split(' ')[0] ?? 'Carlos'}</b><h1>Bienvenido a Horizonte</h1>
       <p>Gestiona, anticipa y fortalece la estabilidad de tu institución.</p>
-      <p className="muted">Colegio Horizonte · 18 de febrero de 2027</p>
+      <p className="muted">{data.institution ?? 'Colegio Horizonte'} · {date}</p>
     </div>
     <svg viewBox="0 0 240 100" aria-hidden="true">
       <rect x="25" y="45" width="190" height="50" rx="4" fill="#ffe4a6" />
@@ -40,7 +43,8 @@ export function Dashboard({ navigate, selectCourse }: { navigate: (page: Page) =
       <Metric label="En mora" value={countStatus(data.families, 'En mora')} detail={money(summary.late) + ' cartera total'} icon={CircleAlert} color="red" />
       <Metric label="Saldo bancario" value={money(data.cash)} detail="Efectivo registrado" icon={Wallet} color="purple" />
       <Metric label="Obligaciones pendientes" value={money(summary.bills)} detail="Febrero" icon={CalendarDays} color="orange" />
-      <Metric label="Meta principal" value={Math.round(goalProgress(mainGoal)) + '%'} detail={money(mainGoal.saved)} icon={Target} color="green" />
+      <Metric label="Meta principal" value={mainGoal ? Math.round(goalProgress(mainGoal)) + '%' : '—'}
+        detail={mainGoal ? money(mainGoal.saved) : 'Sin metas registradas'} icon={Target} color="green" />
     </div>
     <div className="grid two">
       <Card title="Estado de pensiones" action={link('pensiones')}><CourseTable families={data.families} select={selectCourse} /></Card>
@@ -66,7 +70,7 @@ export function Dashboard({ navigate, selectCourse }: { navigate: (page: Page) =
     </div>
     <div className="grid two">
       <Card title="Previsión de liquidez · escenario base" action={link('prevision')}>
-        <ForecastChart balances={forecast(data).balances} reference={summary.protectedFunds} />
+        <ForecastChart balances={(data.financial?.base ?? forecast(data)).balances} reference={summary.protectedFunds} />
       </Card>
       <Card title="Permanencia estudiantil" action={link('retencion')}>
         <Row label="Estudiantes activos" value={summary.active} />

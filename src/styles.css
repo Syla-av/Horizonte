@@ -526,3 +526,8 @@ nav button {
 
 }
 
+.access-panel { max-width: 440px; margin: 12vh auto; padding: 16px; }
+.institution-picker { margin-left: 245px; padding: 8px 22px; }
+@media (max-width: 760px) {
+  .institution-picker { margin-left: 62px; padding: 8px 12px; }
+}

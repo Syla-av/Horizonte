@@ -1,6 +1,6 @@
 # Horizonte
 
-Demostración de resiliencia y planificación financiera para instituciones educativas privadas. Implementa los nueve módulos del prototipo aprobado `Horizonte_v2.html` con React, TypeScript, Vite y datos sintéticos de febrero de 2027 en USD.
+Demostración de resiliencia y planificación financiera para instituciones educativas privadas. Implementa los nueve módulos del prototipo aprobado `Horizonte_v2.html` con React, TypeScript, Vite y datos sintéticos de febrero de 2027 en USD. Con Supabase configurado, los administradores acceden a datos compartidos por institución.
 
 ## Instalación y ejecución
 
@@ -18,18 +18,20 @@ Abrir la URL que imprima Vite, normalmente `http://localhost:5173`. La demostrac
 ```sh
 npm test
 npm run build
+npm run test:db
 npx playwright install chromium
 npm run test:e2e
+npm run test:e2e:supabase
 ```
 
-Vitest verifica los cálculos, las operaciones y los respaldos. Playwright levanta una vista previa del resultado de producción en el puerto 4173 y comprueba los flujos de los nueve módulos. Para abrir la compilación manualmente, ejecutar `npm run preview` después de compilar. Opcionalmente, usar `HORIZONTE_BROWSER_CHANNEL=msedge` para probar con una instalación existente de Edge.
+Vitest y el primer recorrido de Playwright cubren la demostración local. Las pruebas de base de datos ejecutan las migraciones reales en PostgreSQL con PGlite. El segundo recorrido de Playwright usa ese PostgreSQL y un adaptador HTTP de prueba para Auth y la Data API. Para abrir la compilación manualmente, ejecutar `npm run preview`. Opcionalmente, usar `HORIZONTE_BROWSER_CHANNEL=msedge` con una instalación existente de Edge.
 
 ## Despliegue en Vercel
 
-Importar el repositorio en Vercel con la raíz del proyecto como directorio de trabajo. `vercel.json` selecciona el preset Vite, ejecuta `npm run build` y publica `dist`. La navegación funciona dentro de la página principal. El entorno de despliegue puede usar Node.js 22.x o 24.x y dejar vacías las variables de integración.
+Importar el repositorio en Vercel con la raíz del proyecto como directorio de trabajo. `vercel.json` selecciona el preset Vite, ejecuta `npm run build` y publica `dist`. Configurar Supabase primero en Preview según la [guía de Fase 2](docs/fase-2-supabase.md).
 
 ## Datos
 
-Los cambios se guardan en el navegador bajo la clave `horizonte-v2`. En **Fuentes de datos** se pueden exportar y restaurar respaldos JSON de la demostración, incluidos los respaldos válidos del prototipo. Para trasladar datos entre el archivo HTML, la vista local y Vercel, exportar en el origen y restaurar en el destino. Usar únicamente datos ficticios.
+Con Supabase, los cambios se guardan por institución. **Fuentes de datos** exporta un respaldo relacional y restaura respaldos ficticios en una demostración aislada, incluido el formato de v2. Sin las variables de Supabase, la demostración local conserva los cambios bajo la clave `horizonte-v2`. Usar únicamente datos ficticios.
 
 Los detalles de arquitectura, fórmulas y limitaciones están en [Decisiones técnicas](docs/decisiones-tecnicas.md). Las reglas del proyecto están en [AGENTS.md](AGENTS.md).

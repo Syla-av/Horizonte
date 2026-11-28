@@ -21,7 +21,7 @@ export function Goals() {
         { name: 'date', label: 'Fecha objetivo', type: 'date', value: '2027-08-31' },
       ],
       async submit(values) {
-        await dispatch({ type: 'createGoal', name: String(values.get('name')), target: Number(values.get('target')), date: String(values.get('date')) })
+        return await dispatch({ type: 'createGoal', name: String(values.get('name')), target: Number(values.get('target')), date: String(values.get('date')) })
       },
     })
   }
@@ -30,7 +30,7 @@ export function Goals() {
     dialog({
       title: 'Editar meta', action: 'Guardar objetivo',
       fields: [{ name: 'target', label: 'Nuevo presupuesto objetivo ($)', type: 'number', min: Math.max(0.01, goal.saved), step: 0.01, value: goal.target }],
-      async submit(values) { await dispatch({ type: 'editGoal', index, amount: Number(values.get('target')) }) },
+      async submit(values) { return await dispatch({ type: 'editGoal', index, amount: Number(values.get('target')) }) },
     })
   }
 
@@ -43,7 +43,7 @@ export function Goals() {
     dialog({
       title: 'Asignar recursos', action: 'Asignar aporte', message: 'Aporte máximo: ' + money(max),
       fields: [{ name: 'amount', label: 'Aporte ($)', type: 'number', min: 0.01, max, step: 0.01, value: max }],
-      async submit(values) { await dispatch({ type: 'contribute', index, amount: Number(values.get('amount')) }) },
+      async submit(values) { return await dispatch({ type: 'contribute', index, amount: Number(values.get('amount')) }) },
     })
   }
 

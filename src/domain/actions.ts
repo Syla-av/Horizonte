@@ -1,11 +1,12 @@
 import { debt, prudentContribution } from './finance'
 import { isIsoDate, money, roundMoney } from './model'
-import type { Family, Goal, Page, PlanningData, Task } from './model'
+import type { EntityId, Family, Goal, Page, PlanningData, Task } from './model'
 
 export type Command =
-  | { type: 'collect' | 'remind' | 'openCase' | 'withdraw'; id: number }
-  | { type: 'agreement'; id: number; installments: number }
-  | { type: 'discount'; id: number; percent: number }
+  | { type: 'collect'; id: EntityId; scope?: 'family' | 'student'; date?: string }
+  | { type: 'remind' | 'openCase' | 'withdraw'; id: EntityId }
+  | { type: 'agreement'; id: EntityId; installments: number }
+  | { type: 'discount'; id: EntityId; percent: number }
   | { type: 'payBill'; index: number }
   | { type: 'createGoal'; name: string; target: number; date: string }
   | { type: 'editGoal' | 'contribute'; index: number; amount: number }
@@ -15,8 +16,8 @@ export type Command =
   | { type: 'setReserve'; amount: number }
 
 export type DomainEvent =
-  | { type: 'family.paymentRecorded'; familyId: number; amount: number }
-  | { type: 'family.reminderSimulated' | 'family.agreementProposed' | 'family.caseOpened' | 'family.discountApproved' | 'family.withdrawalConfirmed'; familyId: number }
+  | { type: 'family.paymentRecorded'; familyId: EntityId; amount: number }
+  | { type: 'family.reminderSimulated' | 'family.agreementProposed' | 'family.caseOpened' | 'family.discountApproved' | 'family.withdrawalConfirmed'; familyId: EntityId }
   | { type: 'task.created'; module: Page }
 
 export interface Outcome {
@@ -35,7 +36,7 @@ function addTask(data: PlanningData, name: string, cat: string, page: Page): Pla
   return { ...data, tasks: [...data.tasks, task] }
 }
 
-function familyAction(data: PlanningData, command: Extract<Command, { id: number }>): Outcome {
+function familyAction(data: PlanningData, command: Extract<Command, { id: EntityId }>): Outcome {
   const index = data.families.findIndex(family => family.id === command.id)
   const family = data.families[index]
   if (!family) return { data, message: 'Familia no encontrada' }

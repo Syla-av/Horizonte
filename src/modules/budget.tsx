@@ -9,7 +9,7 @@ export function Budget({ openSettings }: { openSettings: () => void }) {
   const { data, dispatch } = usePlanning()
   const budget = budgetSummary(data)
   const summary = totals(data)
-  const chartMax = Math.max(...budget.plan, ...budget.actual)
+  const chartMax = Math.max(1, ...budget.plan, ...budget.actual)
   return <>
     <div className="grid kpis">
       <Metric label="Presupuesto anual" value={money(budget.annual)} detail="Ingresos sin descuentos" icon={Receipt} />

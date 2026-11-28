@@ -3,7 +3,7 @@ import { Bell, Database, Heart, Home, LayoutGrid, ListChecks, Receipt, Settings 
 import type { LucideIcon } from 'lucide-react'
 import { scenarioPresets } from './domain/finance'
 import { pages } from './domain/model'
-import type { CollectionFilters, Page } from './domain/model'
+import type { CollectionFilters, EntityId, Page } from './domain/model'
 import { Collections } from './modules/collections'
 import type { DetailTab } from './modules/collections'
 import { Dashboard } from './modules/dashboard'
@@ -53,9 +53,11 @@ function Sidebar({ page, navigate }: { page: Page; navigate: (page: Page) => voi
   </aside>
 }
 
-function Header({ title, pending, search, showAlerts }: {
+function Header({ title, pending, search, showAlerts, account }: {
   title: string; pending: number; search: (query: string) => void; showAlerts: () => void
+  account?: { displayName: string; institution: string; signOut(): Promise<void> }
 }) {
+  const displayName = account?.displayName ?? 'Carlos Méndez'
   return <header className="app-header">
     <h2>{title}</h2>
     <div className="right">
@@ -68,28 +70,29 @@ function Header({ title, pending, search, showAlerts }: {
       <button className="link detail-link" onClick={showAlerts} aria-label={'Alertas pendientes: ' + pending}>
         <Bell size={16} aria-hidden="true" /><span>{pending}</span>
       </button>
-      <div className="avatar" aria-hidden="true">CM</div>
-      <div className="profile"><b>Carlos Méndez</b><div className="muted">Director financiero</div></div>
+      <div className="avatar" aria-hidden="true">{displayName.split(' ').slice(0, 2).map(part => part[0]).join('').toUpperCase()}</div>
+      <div className="profile"><b>{displayName}</b><div className="muted">{account?.institution ?? 'Director financiero'}</div></div>
+      {account && <button className="link" onClick={() => void account.signOut()}>Cerrar sesión</button>}
     </div>
   </header>
 }
 
 export function App() {
-  const { data, ready, notice, storageError, dispatch } = usePlanning()
+  const { data, ready, notice, storageError, dispatch, remote } = usePlanning()
   const [page, setPage] = useState<Page>('inicio')
   const [filters, setFilters] = useState(initialFilters)
-  const [selectedId, setSelectedId] = useState(50)
+  const [selectedId, setSelectedId] = useState<EntityId>(50)
   const [tab, setTab] = useState<DetailTab>('resumen')
   const [scenario, setScenario] = useState(initialScenario)
   const [taskFilter, setTaskFilter] = useState<TaskFilter>('Pendientes')
-  const selected = data.families.some(family => family.id === selectedId) ? selectedId : data.families[0].id
+  const selected = data.families.some(family => family.id === selectedId) ? selectedId : data.families[0]?.id ?? selectedId
 
   function navigate(next: Page) {
     setPage(next)
     window.scrollTo(0, 0)
   }
 
-  function select(id: number) {
+  function select(id: EntityId) {
     setSelectedId(id)
     setTab('resumen')
   }
@@ -127,10 +130,12 @@ export function App() {
     <main className="app-main">
       <Header title={navigation[page].label} pending={data.tasks.filter(task => !task.done).length}
         search={query => updateCollectionFilters({ ...filters, mode: 'familias', query })}
-        showAlerts={() => navigate('alertas')} />
+        showAlerts={() => navigate('alertas')} account={remote} />
       <div className="content">
-        {storageError && <div className="note warning storage-error" role="alert">{storageError}</div>}
-        {ready ? views[page] : <div className="empty" role="status">Cargando Horizonte…</div>}
+        {storageError && <div className="note warning storage-error" role="alert">{storageError}
+          {remote && <button className="link" onClick={remote.refresh}>Reintentar</button>}
+        </div>}
+        {ready ? views[page] : !storageError && <div className="empty" role="status">Cargando Horizonte…</div>}
         <div className="footer">Horizonte · Demostración interactiva · Datos ficticios</div>
       </div>
     </main>

@@ -20,7 +20,7 @@ export function Tasks({ filter, setFilter, navigate }: {
     dialog({
       title: 'Nueva tarea', action: 'Crear tarea', fields: [{ name: 'name', label: 'Nombre de la tarea' }],
       async submit(values) {
-        await dispatch({ type: 'createTask', name: String(values.get('name')), category: 'General', page: 'inicio' })
+        return await dispatch({ type: 'createTask', name: String(values.get('name')), category: 'General', page: 'inicio' })
       },
     })
   }
@@ -29,7 +29,7 @@ export function Tasks({ filter, setFilter, navigate }: {
     dialog({
       title: 'Asignar tarea', action: 'Guardar responsable',
       fields: [{ name: 'owner', label: 'Responsable', value: task.owner }],
-      async submit(values) { await dispatch({ type: 'assignTask', index, owner: String(values.get('owner')) }) },
+      async submit(values) { return await dispatch({ type: 'assignTask', index, owner: String(values.get('owner')) }) },
     })
   }
 

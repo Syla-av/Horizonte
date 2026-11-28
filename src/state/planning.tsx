@@ -5,9 +5,10 @@ import type { PlanningEvents, PlanningRepository } from '../data/repository'
 import { applyCommand } from '../domain/actions'
 import type { Command } from '../domain/actions'
 import type { PlanningData } from '../domain/model'
+import type { Projection, Scenario } from '../domain/finance'
 import { seed } from '../domain/seed'
 
-interface PlanningContextValue {
+export interface PlanningContextValue {
   data: PlanningData
   ready: boolean
   notice: string
@@ -16,9 +17,18 @@ interface PlanningContextValue {
   restore(json: string): Promise<boolean>
   reset(): Promise<boolean>
   announce(message: string): void
+  exportBackup(): Promise<unknown>
+  remote?: {
+    displayName: string
+    institution: string
+    signOut(): Promise<void>
+    refresh(): void
+    project(input: Scenario): Promise<Projection>
+    saveScenario(name: string, input: Scenario): Promise<boolean>
+  }
 }
 
-const PlanningContext = createContext<PlanningContextValue | null>(null)
+export const PlanningContext = createContext<PlanningContextValue | null>(null)
 
 export function PlanningProvider({ children, repository = localRepository, events = localOnlyEvents }: {
   children: ReactNode
@@ -111,7 +121,9 @@ export function PlanningProvider({ children, repository = localRepository, event
     })
   }
 
-  return <PlanningContext.Provider value={{ data, ready, notice, storageError, dispatch, restore, reset, announce }}>
+  return <PlanningContext.Provider value={{ data, ready, notice, storageError, dispatch, restore, reset, announce,
+    async exportBackup() { return current.current },
+  }}>
     {children}
   </PlanningContext.Provider>
 }
