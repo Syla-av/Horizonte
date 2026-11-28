@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const migrations = [
   ['20261128000100_horizonte_schema.sql', 'Esquema privado, tablas y restricciones', `
@@ -128,6 +128,34 @@ select to_regnamespace('horizonte') is null as schema_reverted,
        not exists (select from pg_proc p join pg_namespace n on n.oid=p.pronamespace
                    where n.nspname='public' and left(p.proname,10)='horizonte_') as public_functions_reverted;`
 
+const closeBeforePolicies = `
+-- Protección del intervalo entre las ejecuciones manuales 01 y 02.
+do $safety$
+declare table_name text;
+begin
+  for table_name in select tablename from pg_tables where schemaname='horizonte' loop
+    execute format('alter table horizonte.%I enable row level security', table_name);
+  end loop;
+end;
+$safety$;`
+const requiredPrior = signature => `
+do $verify$
+begin
+  if to_regprocedure('${signature}') is null then
+    raise exception 'Falta el bloque anterior. Ejecuta los archivos en el orden indicado.';
+  end if;
+end;
+$verify$;`
+const rpcResults = signatures => `
+select signature, to_regprocedure(signature) is not null as exists_in_db,
+       has_function_privilege('anon', to_regprocedure(signature), 'EXECUTE') as anon_execute,
+       has_function_privilege('authenticated', to_regprocedure(signature), 'EXECUTE') as authenticated_execute
+from unnest(array[${signatures.map(signature => "'" + signature + "'").join(', ')}]) as rpc(signature);`
+const singleBlock = (index, before, after, verification) => [
+  header + '-- Ejecutar el archivo completo en una consulta del SQL Editor.',
+  transaction, ...before, body[index], ...after, 'commit;', '-- Consulta de verificación', verification,
+]
+
 const files = {
   '02-ensayo-rollback.sql': [header + '-- ENSAYO. Pegar el archivo completo en una única ejecución de SQL Editor.',
     transaction, precondition, ...body, seed, secondInstitution, seedCheck, verifyBaseline, 'rollback;', afterRollback],
@@ -136,7 +164,38 @@ const files = {
     `select count(*) as tables, count(*) filter (where rowsecurity) as rls_tables\nfrom pg_tables where schemaname='horizonte';`],
   '04-datos-ficticios.sql': [header + '-- SEMILLA. Ejecutar después de aplicar y verificar los cuatro bloques.',
     transaction, seed, secondInstitution, seedCheck, 'commit;', seedResults],
+  'por-bloques/01-esquema.sql': singleBlock(0, [precondition], [closeBeforePolicies], `select count(*) as tables,
+       count(*) filter (where rowsecurity) as rls_tables,
+       has_schema_privilege('anon','horizonte','USAGE') as anon_schema_usage,
+       has_schema_privilege('authenticated','horizonte','USAGE') as authenticated_schema_usage
+from pg_tables where schemaname='horizonte';`),
+  'por-bloques/02-rls-y-lectura.sql': singleBlock(1, [`
+do $verify$
+begin
+  if (select count(*) from pg_tables where schemaname='horizonte' and rowsecurity) <> 32 then
+    raise exception 'Falta el bloque 01 o su protección RLS. Verifica el archivo anterior.';
+  end if;
+end;
+$verify$;`], [], `select
+  (select count(*) from pg_tables where schemaname='horizonte' and rowsecurity) as rls_tables,
+  (select count(distinct tablename) from pg_policies where schemaname='horizonte') as tables_with_policies,
+  to_regprocedure('public.horizonte_snapshot(uuid)') is not null as snapshot_exists,
+  has_function_privilege('anon','public.horizonte_snapshot(uuid)','EXECUTE') as anon_execute,
+  has_function_privilege('authenticated','public.horizonte_snapshot(uuid)','EXECUTE') as authenticated_execute;`),
+  'por-bloques/03-operaciones.sql': singleBlock(2, [requiredPrior('public.horizonte_snapshot(uuid)')], [],
+    rpcResults(['public.horizonte_execute(uuid,uuid,jsonb)'])),
+  'por-bloques/04-respaldos-y-demostracion.sql': singleBlock(3, [requiredPrior('public.horizonte_execute(uuid,uuid,jsonb)')], [],
+    rpcResults(['public.horizonte_export(uuid)', 'public.horizonte_new_demo(uuid,uuid,text,jsonb)'])),
+  'por-bloques/05-datos-horizonte.sql': [header + '-- SEMILLA ORIGINAL · Colegio Horizonte.',
+    transaction, requiredPrior('public.horizonte_export(uuid)'), seed, 'commit;', `
+select i.id, i.name,
+       (select count(*) from horizonte.families f where f.institution_id=i.id) as families,
+       horizonte.totals(i.id)->>'cash' as cash,
+       horizonte.project(i.id,horizonte.base_parameters())->>'end' as forecast_end
+from horizonte.institutions i where i.id='c017ef01-2027-4000-8000-000000000001';`],
 }
+
+if (!process.argv.includes('--check')) await mkdir(new URL('por-bloques/', destination), { recursive: true })
 
 for (const [filename, sections] of Object.entries(files)) {
   const sql = sections.map(section => section.trimEnd()).join('\n\n') + '\n'
