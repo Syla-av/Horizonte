@@ -1,27 +1,42 @@
 -- Después de aplicar migraciones y cargar la semilla.
 -- Crear las cuentas ficticias en Authentication > Users, con email confirmado.
--- Cambiar únicamente los valores de las dos variables text. Usar UUID de Auth, nunca contraseñas.
+-- Con las dos direcciones indicadas en la guía, pegar y ejecutar el archivo completo.
+-- Si usaste otras direcciones ficticias de correo.example, cambia solo email_a y email_b.
 begin;
 
 do $memberships$
 declare
-  user_a_text text := 'UUID_DE_AUTH_A';
-  user_b_text text := 'UUID_DE_AUTH_B';
+  email_a constant text := 'preview-a@correo.example';
+  email_b constant text := 'preview-b@correo.example';
+  matches_a uuid[];
+  matches_b uuid[];
   user_a uuid;
   user_b uuid;
   institution_a uuid := 'c017ef01-2027-4000-8000-000000000001';
   institution_b uuid := 'c017ef01-2027-4000-8000-000000000002';
 begin
-  if user_a_text !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
-     or user_b_text !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
-    raise exception 'Completa ambas variables con los UUID de usuarios ficticios de Auth';
+  if lower(email_a) = lower(email_b)
+     or email_a !~* '^[^@[:space:]]+@correo[.]example$'
+     or email_b !~* '^[^@[:space:]]+@correo[.]example$' then
+    raise exception 'Usa dos direcciones ficticias distintas del dominio correo.example';
   end if;
-  user_a := user_a_text::uuid;
-  user_b := user_b_text::uuid;
-  if user_a = user_b or (select count(*) from auth.users
-      where id in (user_a,user_b) and email_confirmed_at is not null
-      and split_part(lower(email), '@', 2) = 'correo.example') <> 2 then
-    raise exception 'Se requieren dos usuarios ficticios distintos y confirmados con dominio correo.example';
+
+  select array_agg(id) filter (where lower(email)=lower(email_a)),
+         array_agg(id) filter (where lower(email)=lower(email_b))
+    into matches_a, matches_b
+    from auth.users
+    where lower(email) in (lower(email_a), lower(email_b)) and email_confirmed_at is not null;
+
+  if coalesce(cardinality(matches_a),0) <> 1 then
+    raise exception 'Debe existir una única cuenta confirmada en Authentication > Users para %', email_a;
+  end if;
+  if coalesce(cardinality(matches_b),0) <> 1 then
+    raise exception 'Debe existir una única cuenta confirmada en Authentication > Users para %', email_b;
+  end if;
+  user_a := matches_a[1];
+  user_b := matches_b[1];
+  if (select count(*) from horizonte.institutions where id in (institution_a,institution_b)) <> 2 then
+    raise exception 'Faltan instituciones de prueba. Ejecuta primero 04-datos-ficticios.sql';
   end if;
   if exists (select from horizonte.memberships
              where (user_id=user_a and institution_id<>institution_a)
